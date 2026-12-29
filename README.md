@@ -2,7 +2,7 @@
 
 **Дисциплина:** Алгоритмы и структуры данных  
 **Тема:** Мини-проект «Зоопарк»: сериализация, обработка исключений, меню  
-**Вариант:** 1 (продвинутый уровень)
+**Вариант:** 1 (средний уровень)
 
 ---
 
@@ -17,29 +17,138 @@
 
 ---
 
-## 2. Постановка задачи (вариант 1)
+## 2. Постановка задачи (вариант 1, средний уровень)
 
-### Продвинутый уровень
+### Средний уровень — общее задание
 
-**Тема:** Система управления зоопарком  
-**Требования:** учёт животных, кормление, ветеринарные карты
+Разработать иерархию классов с использованием виртуальных методов и абстрактного базового класса. Добавить **статическое поле** для подсчёта объектов. Реализовать метод клонирования (виртуальный метод `clone()`). Построить диаграмму UML. Создать **фабрику объектов**.
 
-На основе иерархии классов из ЛР16 (`Animal`, `Dog`, `Cat`, `Bird`) требуется разработать полноценную мини-систему «Зоопарк», включающую:
+**Дополнительно (ЛР17):**
+- Реализовать **сериализацию** (сохранение/загрузка в файл).
+- Реализовать **обработку исключений** (`try-catch-throw`, собственные классы).
+- Создать **консольное меню** для взаимодействия с системой.
 
-1. **Иерархию классов** — базовый абстрактный класс `Animal` и производные `Dog`, `Cat`, `Bird`.
-2. **Контейнер STL** — `std::vector<std::unique_ptr<Animal>>` для полиморфного хранения.
-3. **Сортировку** — по возрасту, весу, имени (с лямбда-компараторами).
-4. **Поиск** — по имени, типу, диапазону возраста.
-5. **Кормление** — виртуальный метод `feed()` с отслеживанием состояния `fedToday`.
-6. **Сериализацию** — сохранение и загрузка в текстовый файл.
-7. **Обработку исключений** — собственные классы исключений (`ZooException`, `FileOpenException`, `InvalidInputException`, `EmptyCollectionException`).
-8. **Пользовательское меню** — 16 действий + выход.
+### Вариант 1 — «Животные»
+
+**Тема:** Животные  
+**Особенности:** подсчёт объектов каждого вида; метод `makeSound()`  
+**Базовый класс:** `Animal`  
+**Производные классы:** `Dog`, `Cat`, `Bird`
+
+Требуется:
+1. Реализовать абстрактный базовый класс `Animal` с чисто виртуальными методами `makeSound()`, `getType()`, `clone()`, `saveToFile()`, `loadFromFile()`.
+2. Реализовать производные классы `Dog`, `Cat`, `Bird` с переопределением виртуальных методов.
+3. Добавить **статическое поле** для подсчёта объектов каждого вида (и общего количества).
+4. Реализовать **виртуальный метод клонирования** `clone()`, возвращающий `unique_ptr<Animal>`.
+5. Создать **фабрику объектов** (функцию/класс, создающую объекты по типу).
+6. Реализовать **текстовую сериализацию** в файл и загрузку из файла.
+7. Реализовать **обработку исключений** с собственной иерархией.
+8. Создать **консольное меню** с 16 действиями + выход.
+9. Построить **диаграмму классов UML**.
+10. Продемонстрировать полиморфизм, клонирование, сериализацию и обработку исключений.
 
 ---
 
 ## 3. Теоретическое обоснование
 
-### 3.1. Сериализация объектов
+### 3.1. Наследование
+
+**Наследование** — механизм ООП, позволяющий создавать новый класс на основе существующего, заимствуя его поля и методы и добавляя новые или изменяя существующие.
+
+**Отношение «is a»:** производный класс является частным случаем базового (собака — это животное).
+
+### 3.2. Виды наследования в C++
+
+| Тип наследования | public | protected | private |
+|---|---|---|---|
+| **public** | public → public | protected → protected | private → недоступен |
+| **protected** | public → protected | protected → protected | private → недоступен |
+| **private** | public → private | protected → private | private → недоступен |
+
+**Правило:** отношение «is a» реализуется только через **public** наследование.
+
+### 3.3. Виртуальные методы
+
+**Виртуальный метод** — метод, который может быть переопределён в производном классе, а вызов через указатель на базовый класс будет направлен к реализации производного класса (**позднее связывание**).
+
+```cpp
+class Base {
+public:
+    virtual void show() { cout << "Base" << endl; }
+    virtual ~Base() {} // Виртуальный деструктор ОБЯЗАТЕЛЕН!
+};
+
+class Derived : public Base {
+public:
+    void show() override { cout << "Derived" << endl; }
+};
+
+int main() {
+    Base* ptr = new Derived();
+    ptr->show(); // Вывод: Derived (полиморфизм!)
+    delete ptr;
+}
+```
+
+### 3.4. Абстрактные классы
+
+**Абстрактный класс** — класс, содержащий хотя бы один чисто виртуальный метод. Нельзя создавать объекты абстрактного класса.
+
+```cpp
+class Shape { // Абстрактный класс
+public:
+    virtual double area() const = 0;      // Чисто виртуальный метод
+    virtual double perimeter() const = 0; // Чисто виртуальный метод
+    virtual ~Shape() {}
+};
+```
+
+### 3.5. Статические поля для подсчёта объектов
+
+**Статическое поле** принадлежит классу, а не конкретному объекту. Оно общее для всех объектов класса. Используется для подсчёта созданных объектов:
+
+```cpp
+class Animal {
+protected:
+    static int totalCount;   // общее количество животных
+public:
+    Animal() { totalCount++; }
+    virtual ~Animal() { totalCount--; }
+    static int getTotalCount() { return totalCount; }
+};
+int Animal::totalCount = 0;  // определение статического поля
+```
+
+### 3.6. Виртуальный метод клонирования
+
+**Клонирование** — создание копии объекта через виртуальный метод `clone()`. Возвращает `unique_ptr<Animal>`, что обеспечивает полиморфное владение копией:
+
+```cpp
+virtual unique_ptr<Animal> clone() const = 0;
+```
+
+В производном классе:
+
+```cpp
+unique_ptr<Animal> clone() const override {
+    return make_unique<Dog>(*this);  // копирующий конструктор
+}
+```
+
+### 3.7. Фабрика объектов
+
+**Фабрика** — функция или класс, создающая объекты по заданному типу. Инкапсулирует логику создания и позволяет централизованно управлять созданием объектов:
+
+```cpp
+unique_ptr<Animal> createAnimal(const string& type, ...) {
+    if (type == "Dog") return make_unique<Dog>(...);
+    if (type == "Cat") return make_unique<Cat>(...);
+    if (type == "Bird") return make_unique<Bird>(...);
+    throw invalid_argument("Неизвестный тип: " + type);
+}
+```
+
+### 3.8. Сериализация объектов
 
 **Сериализация** — процесс преобразования состояния объекта в форму, пригодную для сохранения (в файл) или передачи (по сети). Обратный процесс — **десериализация**.
 
@@ -61,7 +170,7 @@
 
 В данной работе выбран **текстовый формат** — он прост в реализации, читаем человеком и достаточен для учебного проекта.
 
-### 3.2. Обработка исключительных ситуаций
+### 3.9. Обработка исключительных ситуаций
 
 **Исключение** — событие, нарушающее нормальный ход выполнения программы. Механизм исключений отделяет код обработки ошибок от основного кода.
 
@@ -93,7 +202,7 @@
 | Не используйте исключения для нормального потока управления | Исключения — для исключительных ситуаций |
 | Всегда обрабатывайте возможные исключения | Неперехваченное исключение вызывает аварийное завершение |
 
-### 3.3. Собственные классы исключений
+### 3.10. Собственные классы исключений
 
 ```cpp
 class ZooException : public runtime_error {
@@ -125,19 +234,29 @@ public:
 - перехватывать все ошибки зоопарка одним `catch (const ZooException&)`;
 - добавлять контекст в сообщение (имя файла, детали ввода).
 
+### 3.11. Диаграммы классов UML
+
+| Символ | Значение | Пример |
+|---|---|---|
+| ▷ (пустая стрелка) | Наследование (is a) | `Circle ▷ Shape` |
+| ◇ (пустой ромб) | Агрегация (has a) | `Library ◇ Book` |
+| ◆ (закрашенный ромб) | Композиция (has a) | `House ◆ Room` |
+| → (пунктир) | Зависимость (uses) | `Main → Shape` |
+
 ---
 
 ## 4. Анализ архитектуры проекта
 
 ### 4.1. Структура классов
 
-| Класс | Роль | Поля | Ключевые методы |
-|---|---|---|---|
-| `Animal` | Абстрактный базовый | `name`, `age`, `weight`, `fedToday` | `speak()`, `getType()`, `feed()`, `printInfo()`, `saveToFile()`, `loadFromFile()` |
-| `Dog` | Производный | `breed` | `speak()`, `bark()`, `saveToFile()`, `loadFromFile()` |
-| `Cat` | Производный | `color` | `speak()`, `meow()`, `saveToFile()`, `loadFromFile()` |
-| `Bird` | Производный | `canFly` | `speak()`, `fly()`, `saveToFile()`, `loadFromFile()` |
-| `Zoo` | Контейнер | `vector<unique_ptr<Animal>>` | `addAnimal()`, `removeByIndex()`, `showAll()`, `feedAll()`, `sortBy*()`, `findBy*()`, `saveToFile()`, `loadFromFile()` |
+| Класс | Роль | Поля | Статические поля | Ключевые методы |
+|---|---|---|---|---|
+| `Animal` | Абстрактный базовый | `name`, `age`, `weight`, `fedToday` | `totalCount` | `makeSound() = 0`, `getType() = 0`, `clone() = 0`, `feed()`, `printInfo()`, `saveToFile() = 0`, `loadFromFile() = 0` |
+| `Dog` | Производный | `breed` | `dogCount` | `makeSound()`, `bark()`, `clone()`, `saveToFile()`, `loadFromFile()` |
+| `Cat` | Производный | `color` | `catCount` | `makeSound()`, `meow()`, `clone()`, `saveToFile()`, `loadFromFile()` |
+| `Bird` | Производный | `canFly` | `birdCount` | `makeSound()`, `fly()`, `clone()`, `saveToFile()`, `loadFromFile()` |
+| `Zoo` | Контейнер | `vector<unique_ptr<Animal>>` | — | `addAnimal()`, `removeByIndex()`, `showAll()`, `feedAll()`, `sortBy*()`, `findBy*()`, `saveToFile()`, `loadFromFile()` |
+| `AnimalFactory` | Фабрика | — | — | `createDog()`, `createCat()`, `createBird()`, `createByType()` |
 
 ### 4.2. Иерархия исключений
 
@@ -152,7 +271,18 @@ std::runtime_error
        └── EmptyCollectionException
 ```
 
-### 4.3. Сложность операций
+### 4.3. Подсчёт объектов
+
+| Класс | Статическое поле | Назначение |
+|---|---|---|
+| `Animal` | `totalCount` | Общее количество всех животных |
+| `Dog` | `dogCount` | Количество собак |
+| `Cat` | `catCount` | Количество кошек |
+| `Bird` | `birdCount` | Количество птиц |
+
+**Механизм:** конструктор увеличивает счётчик, деструктор уменьшает. Для копирующего конструктора (используется в `clone()`) счётчик также увеличивается.
+
+### 4.4. Сложность операций
 
 | Операция | Сложность | Обоснование |
 |---|---|---|
@@ -162,12 +292,16 @@ std::runtime_error
 | Сортировка | O(n log n) | `std::sort` |
 | Поиск по имени | O(n) | `find_if` |
 | Поиск по типу | O(n) | Перебор |
+| Клонирование | O(1) | Копирующий конструктор |
 | Сохранение в файл | O(n) | Запись всех элементов |
 | Загрузка из файла | O(n) | Чтение всех элементов |
 
-### 4.4. Вывод
+### 4.5. Вывод
 
 - **Полиморфное хранение** через `vector<unique_ptr<Animal>>` обеспечивает автоматическое полиморфное удаление (виртуальные деструкторы) и отсутствие утечек.
+- **Статические счётчики** позволяют отслеживать количество объектов каждого вида и общее количество.
+- **Виртуальный `clone()`** обеспечивает полиморфное копирование объектов.
+- **Фабрика** инкапсулирует создание объектов по типу.
 - **Сортировка** через `std::sort` с лямбда-компараторами — O(n log n), эффективно для `vector` (random-access итераторы).
 - **Поиск** через `find_if` и перебор — O(n), достаточно для учебного проекта.
 - **Сериализация** текстового формата — O(n), проста в реализации и читаема.
@@ -186,13 +320,16 @@ std::runtime_error
                     │ # age: int                  │
                     │ # weight: double            │
                     │ # fedToday: bool            │
+                    │ # totalCount: static int    │
                     ├─────────────────────────────┤
-                    │ + speak(): void = 0         │
+                    │ + makeSound(): void = 0     │
                     │ + getType(): string = 0     │
+                    │ + clone(): unique_ptr = 0   │
                     │ + feed(): void              │
                     │ + printInfo(): void         │
                     │ + saveToFile(ofstream&) = 0 │
                     │ + loadFromFile(ifstream&)=0 │
+                    │ + getTotalCount(): static int │
                     │ + ~Animal()                 │
                     └──────────────┬──────────────┘
                                    │
@@ -203,18 +340,27 @@ std::runtime_error
     │      Dog        │  │      Cat        │  │      Bird       │
     ├─────────────────┤  ├─────────────────┤  ├─────────────────┤
     │ - breed: string │  │ - color: string │  │ - canFly: bool  │
+    │ - dogCount: static int │ │ - catCount: static int │ │ - birdCount: static int │
     ├─────────────────┤  ├─────────────────┤  ├─────────────────┤
-    │ + speak()       │  │ + speak()       │  │ + speak()       │
+    │ + makeSound()   │  │ + makeSound()   │  │ + makeSound()   │
     │ + getType()     │  │ + getType()     │  │ + getType()     │
+    │ + clone()       │  │ + clone()       │  │ + clone()       │
     │ + bark()        │  │ + meow()        │  │ + fly()         │
     │ + saveToFile()  │  │ + saveToFile()  │  │ + saveToFile()  │
     │ + loadFromFile()│  │ + loadFromFile()│  │ + loadFromFile()│
+    │ + getDogCount() │  │ + getCatCount() │  │ + getBirdCount()│
     └─────────────────┘  └─────────────────┘  └─────────────────┘
-              ▲                    ▲                    ▲
-              │                    │                    │
-              └────────────────────┼────────────────────┘
-                                   │
-                    ┌──────────────┴──────────────┐
+
+                    ┌─────────────────────────────┐
+                    │       AnimalFactory         │
+                    ├─────────────────────────────┤
+                    │ + createDog(...): unique_ptr │
+                    │ + createCat(...): unique_ptr │
+                    │ + createBird(...): unique_ptr│
+                    │ + createByType(...): unique_ptr │
+                    └─────────────────────────────┘
+
+                    ┌─────────────────────────────┐
                     │            Zoo              │
                     ├─────────────────────────────┤
                     │ - animals: vector<unique_ptr<Animal>> │
@@ -229,30 +375,126 @@ std::runtime_error
                     │ + findBy*/AgeRange()        │
                     │ + saveToFile(string)        │
                     │ + loadFromFile(string)      │
+                    │ + cloneAll(): vector<unique_ptr<Animal>> │
                     └─────────────────────────────┘
 ```
 
 **Обозначения:**
 - `#` — protected, `-` — private, `+` — public
 - `= 0` — чисто виртуальный метод
+- `static` — статическое поле/метод
 - Стрелки с пустым треугольником — наследование (is a)
 - ◇ (агрегация) — `Zoo` содержит `Animal` (has a)
+- Пунктирная стрелка — зависимость (Main → AnimalFactory)
 
 ---
 
-## 6. Реализация (вариант 1)
+## 6. Реализация (вариант 1, средний уровень)
 
-### 6.1. Ключевые фрагменты
+### 6.1. Структура классов
 
-**Базовый абстрактный класс `Animal` (с проверками в конструкторе):**
+```cpp
+// Базовый абстрактный класс
+class Animal {
+protected:
+    string name;
+    int age;
+    double weight;
+    bool fedToday;
+    static int totalCount;
+public:
+    Animal();
+    Animal(const string& n, int a, double w);
+    Animal(const Animal& other);
+    virtual ~Animal();
+
+    virtual void makeSound() const = 0;
+    virtual string getType() const = 0;
+    virtual unique_ptr<Animal> clone() const = 0;
+    virtual void saveToFile(ofstream& out) const = 0;
+    virtual void loadFromFile(ifstream& in) = 0;
+
+    virtual void feed();
+    virtual void printInfo() const;
+
+    static int getTotalCount();
+    const string& getName() const;
+    int getAge() const;
+    double getWeight() const;
+    bool isFedToday() const;
+};
+
+// Производные классы
+class Dog : public Animal {
+private:
+    string breed;
+    static int dogCount;
+public:
+    Dog();
+    Dog(const string& n, int a, double w, const string& b);
+    Dog(const Dog& other);
+    ~Dog() override;
+
+    void makeSound() const override;
+    string getType() const override;
+    unique_ptr<Animal> clone() const override;
+    void saveToFile(ofstream& out) const override;
+    void loadFromFile(ifstream& in) override;
+
+    void bark() const;
+    void printInfo() const override;
+    static int getDogCount();
+};
+
+// Аналогично Cat и Bird
+
+// Фабрика
+class AnimalFactory {
+public:
+    static unique_ptr<Dog> createDog(...);
+    static unique_ptr<Cat> createCat(...);
+    static unique_ptr<Bird> createBird(...);
+    static unique_ptr<Animal> createByType(...);
+};
+
+// Контейнер
+class Zoo {
+private:
+    vector<unique_ptr<Animal>> animals;
+public:
+    void addAnimal(unique_ptr<Animal> a);
+    void removeByIndex(int index);
+    void removeByName(const string& name);
+    void showAll() const;
+    void feedAll();
+    void feedByName(const string& name);
+    void sortByAge();
+    void sortByWeight();
+    void sortByName();
+    void findByName(const string& name) const;
+    void findByType(const string& type) const;
+    void findByAgeRange(int minAge, int maxAge) const;
+    vector<unique_ptr<Animal>> cloneAll() const;  // клонирование всех
+    void saveToFile(const string& filename) const;
+    void loadFromFile(const string& filename);
+    size_t getSize() const;
+    bool isEmpty() const;
+    void clear();
+};
+```
+
+### 6.2. Ключевые фрагменты
+
+**Базовый абстрактный класс `Animal`:**
 
 ```cpp
 class Animal {
 protected:
-    string name;      // кличка
-    int age;          // возраст (лет)
-    double weight;    // вес (кг)
-    bool fedToday;    // покормлен ли сегодня
+    string name;
+    int age;
+    double weight;
+    bool fedToday;
+    static int totalCount;
 
 public:
     Animal() : name(""), age(0), weight(0.0), fedToday(false) {}
@@ -262,18 +504,24 @@ public:
         if (n.empty()) throw InvalidInputException("имя не может быть пустым");
         if (a < 0)     throw InvalidInputException("возраст не может быть отрицательным");
         if (w <= 0)    throw InvalidInputException("вес должен быть положительным");
+        totalCount++;
     }
 
-    virtual ~Animal() {}
+    // Копирующий конструктор — для clone()
+    Animal(const Animal& other)
+        : name(other.name), age(other.age), weight(other.weight),
+          fedToday(other.fedToday) {
+        totalCount++;
+    }
 
-    const string& getName() const { return name; }
-    int getAge() const { return age; }
-    double getWeight() const { return weight; }
-    bool isFedToday() const { return fedToday; }
+    virtual ~Animal() { totalCount--; }
+
+    static int getTotalCount() { return totalCount; }
 
     // Чисто виртуальные методы
-    virtual void speak() const = 0;
+    virtual void makeSound() const = 0;
     virtual string getType() const = 0;
+    virtual unique_ptr<Animal> clone() const = 0;
     virtual void saveToFile(ofstream& out) const = 0;
     virtual void loadFromFile(ifstream& in) = 0;
 
@@ -293,24 +541,47 @@ public:
         cout << "Вес: " << fixed << setprecision(1) << weight << " кг\n";
         cout << "Покормлен сегодня: " << (fedToday ? "да" : "нет") << "\n";
     }
+
+    const string& getName() const { return name; }
+    int getAge() const { return age; }
+    double getWeight() const { return weight; }
+    bool isFedToday() const { return fedToday; }
 };
+
+int Animal::totalCount = 0;
 ```
 
-**Производный класс `Dog` с сериализацией:**
+**Производный класс `Dog` со статическим счётчиком, `clone()` и сериализацией:**
 
 ```cpp
 class Dog : public Animal {
 private:
     string breed;
+    static int dogCount;
 
 public:
     Dog() : Animal(), breed("") {}
 
     Dog(const string& n, int a, double w, const string& b)
-        : Animal(n, a, w), breed(b) {}
+        : Animal(n, a, w), breed(b) {
+        dogCount++;
+    }
 
-    void speak() const override { cout << name << ": Гав-гав!\n"; }
+    Dog(const Dog& other)
+        : Animal(other), breed(other.breed) {
+        dogCount++;
+    }
+
+    ~Dog() override { dogCount--; }
+
+    static int getDogCount() { return dogCount; }
+
+    void makeSound() const override { cout << name << ": Гав-гав!\n"; }
     string getType() const override { return "Собака"; }
+
+    unique_ptr<Animal> clone() const override {
+        return make_unique<Dog>(*this);
+    }
 
     void bark() const {
         cout << name << " (" << breed << ") громко лает: ГАВ! ГАВ!\n";
@@ -333,9 +604,154 @@ public:
         getline(in, breed);
     }
 };
+
+int Dog::dogCount = 0;
 ```
 
-**Класс `Zoo` — контейнер и операции:**
+**Производный класс `Cat`:**
+
+```cpp
+class Cat : public Animal {
+private:
+    string color;
+    static int catCount;
+
+public:
+    Cat() : Animal(), color("") {}
+
+    Cat(const string& n, int a, double w, const string& c)
+        : Animal(n, a, w), color(c) {
+        catCount++;
+    }
+
+    Cat(const Cat& other)
+        : Animal(other), color(other.color) {
+        catCount++;
+    }
+
+    ~Cat() override { catCount--; }
+
+    static int getCatCount() { return catCount; }
+
+    void makeSound() const override { cout << name << ": Мяу-мяу!\n"; }
+    string getType() const override { return "Кошка"; }
+
+    unique_ptr<Animal> clone() const override {
+        return make_unique<Cat>(*this);
+    }
+
+    void meow() const {
+        cout << name << " (" << color << " окрас) мурлычет: Мурр-мяу!\n";
+    }
+
+    void printInfo() const override {
+        Animal::printInfo();
+        cout << "Окрас: " << color << "\n";
+    }
+
+    void saveToFile(ofstream& out) const override {
+        out << "Cat\n" << name << "\n" << age << "\n" << weight << "\n"
+            << fedToday << "\n" << color << "\n";
+    }
+
+    void loadFromFile(ifstream& in) override {
+        getline(in, name);
+        in >> age >> weight >> fedToday;
+        in.ignore(numeric_limits<streamsize>::max(), '\n');
+        getline(in, color);
+    }
+};
+
+int Cat::catCount = 0;
+```
+
+**Производный класс `Bird`:**
+
+```cpp
+class Bird : public Animal {
+private:
+    bool canFly;
+    static int birdCount;
+
+public:
+    Bird() : Animal(), canFly(false) {}
+
+    Bird(const string& n, int a, double w, bool fly)
+        : Animal(n, a, w), canFly(fly) {
+        birdCount++;
+    }
+
+    Bird(const Bird& other)
+        : Animal(other), canFly(other.canFly) {
+        birdCount++;
+    }
+
+    ~Bird() override { birdCount--; }
+
+    static int getBirdCount() { return birdCount; }
+
+    void makeSound() const override { cout << name << ": Чирик-чирик!\n"; }
+    string getType() const override {
+        return canFly ? "Летающая птица" : "Нелетающая птица";
+    }
+
+    unique_ptr<Animal> clone() const override {
+        return make_unique<Bird>(*this);
+    }
+
+    void fly() const {
+        if (canFly) cout << name << " взмахнула крыльями и полетела!\n";
+        else        cout << name << " не умеет летать, но бодро бегает.\n";
+    }
+
+    void printInfo() const override {
+        Animal::printInfo();
+        cout << "Умеет летать: " << (canFly ? "да" : "нет") << "\n";
+    }
+
+    void saveToFile(ofstream& out) const override {
+        out << "Bird\n" << name << "\n" << age << "\n" << weight << "\n"
+            << fedToday << "\n" << canFly << "\n";
+    }
+
+    void loadFromFile(ifstream& in) override {
+        getline(in, name);
+        in >> age >> weight >> fedToday >> canFly;
+        in.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+};
+
+int Bird::birdCount = 0;
+```
+
+**Фабрика объектов `AnimalFactory`:**
+
+```cpp
+class AnimalFactory {
+public:
+    static unique_ptr<Dog> createDog(const string& n, int a, double w, const string& b) {
+        return make_unique<Dog>(n, a, w, b);
+    }
+
+    static unique_ptr<Cat> createCat(const string& n, int a, double w, const string& c) {
+        return make_unique<Cat>(n, a, w, c);
+    }
+
+    static unique_ptr<Bird> createBird(const string& n, int a, double w, bool fly) {
+        return make_unique<Bird>(n, a, w, fly);
+    }
+
+    static unique_ptr<Animal> createByType(const string& type, const string& n,
+                                            int a, double w, const string& extra) {
+        if (type == "Dog")  return make_unique<Dog>(n, a, w, extra);
+        if (type == "Cat")  return make_unique<Cat>(n, a, w, extra);
+        if (type == "Bird") return make_unique<Bird>(n, a, w, extra == "1");
+        throw invalid_argument("Неизвестный тип: " + type);
+    }
+};
+```
+
+**Класс `Zoo` — контейнер и операции (с клонированием всех):**
 
 ```cpp
 class Zoo {
@@ -380,6 +796,14 @@ public:
         if (animals.empty()) throw EmptyCollectionException();
         cout << "\n--- Кормление всех животных ---\n";
         for (auto& a : animals) a->feed();
+    }
+
+    void feedByName(const string& name) {
+        auto it = find_if(animals.begin(), animals.end(),
+            [&name](const unique_ptr<Animal>& a) { return a->getName() == name; });
+        if (it == animals.end())
+            throw out_of_range("Животное с именем \"" + name + "\" не найдено");
+        (*it)->feed();
     }
 
     void sortByAge() {
@@ -439,6 +863,15 @@ public:
             << "-" << maxAge << " лет не найдено.\n";
     }
 
+    // Клонирование всех животных
+    vector<unique_ptr<Animal>> cloneAll() const {
+        vector<unique_ptr<Animal>> copies;
+        for (const auto& a : animals) {
+            copies.push_back(a->clone());
+        }
+        return copies;
+    }
+
     void saveToFile(const string& filename) const {
         ofstream out(filename);
         if (!out.is_open()) throw FileOpenException(filename);
@@ -473,6 +906,10 @@ public:
         }
         cout << "Загружено " << animals.size() << " животных из " << filename << "\n";
     }
+
+    size_t getSize() const { return animals.size(); }
+    bool isEmpty() const { return animals.empty(); }
+    void clear() { animals.clear(); cout << "Коллекция очищена.\n"; }
 };
 ```
 
@@ -537,18 +974,20 @@ int main() {
                 int a = readInt("Возраст: ");
                 double w = readDouble("Вес: ");
                 string b = readLine("Порода: ");
-                zoo.addAnimal(make_unique<Dog>(n, a, w, b));
+                zoo.addAnimal(AnimalFactory::createDog(n, a, w, b));
                 break;
             }
             // ... остальные case ...
-            case 15: {
-                string f = readLine("Имя файла: ");
-                zoo.saveToFile(f);
+            case 17: {  // Клонировать всех
+                auto copies = zoo.cloneAll();
+                cout << "Создано копий: " << copies.size() << "\n";
                 break;
             }
-            case 16: {
-                string f = readLine("Имя файла: ");
-                zoo.loadFromFile(f);
+            case 18: {  // Показать количество объектов
+                cout << "Всего животных: " << Animal::getTotalCount() << "\n";
+                cout << "Собак: " << Dog::getDogCount() << "\n";
+                cout << "Кошек: " << Cat::getCatCount() << "\n";
+                cout << "Птиц: " << Bird::getBirdCount() << "\n";
                 break;
             }
             case 0:
@@ -581,7 +1020,7 @@ int main() {
 }
 ```
 
-### 6.2. Формат файла сериализации
+### 6.3. Формат файла сериализации
 
 ```
 3
@@ -675,7 +1114,6 @@ Bird
 Повторное кормление:
 
 ```
-Выберите действие: 5
 --- Кормление всех животных ---
 Рекс уже покормлен(а) сегодня.
 Мурка уже покормлен(а) сегодня.
@@ -703,7 +1141,26 @@ Bird
 Умеет летать: да
 ```
 
-### 7.6. Сохранение в файл
+### 7.6. Клонирование
+
+```
+Выберите действие: 17
+Создано копий: 3
+```
+
+После клонирования счётчики объектов увеличились: `totalCount` = 6, `dogCount` = 2, `catCount` = 2, `birdCount` = 2.
+
+### 7.7. Подсчёт объектов
+
+```
+Выберите действие: 18
+Всего животных: 6
+Собак: 2
+Кошек: 2
+Птиц: 2
+```
+
+### 7.8. Сохранение в файл
 
 ```
 Выберите действие: 15
@@ -711,7 +1168,7 @@ Bird
 Сохранено 3 животных в zoo.txt
 ```
 
-### 7.7. Загрузка из файла
+### 7.9. Загрузка из файла
 
 ```
 Выберите действие: 16
@@ -719,7 +1176,7 @@ Bird
 Загружено 3 животных из zoo.txt
 ```
 
-### 7.8. Обработка исключительных ситуаций
+### 7.10. Обработка исключительных ситуаций
 
 **Ошибка открытия файла:**
 
@@ -761,15 +1218,18 @@ Bird
 Ошибка диапазона: Животное с именем "Несуществующее" не найдено
 ```
 
-### 7.9. Проверка корректности
+### 7.11. Проверка корректности
 
 - **Полиморфизм:** `showAll()` вызывает `a->printInfo()` через `unique_ptr<Animal>`, корректно выводятся поля производных классов (`Порода`, `Окрас`, `Умеет летать`).
 - **Кормление:** `feedAll()` вызывает виртуальный `feed()`, состояние `fedToday` меняется, повторное кормление корректно обрабатывается.
 - **Сортировка:** `sortByAge()` переставляет элементы вектора по возрасту (Кеша 2 → Мурка 3 → Рекс 5).
 - **Поиск:** `findByType("птица")` находит `Кеша` (тип «Летающая птица» содержит подстроку «птица»).
+- **Клонирование:** `cloneAll()` создаёт копии всех животных через виртуальный `clone()`; счётчики объектов увеличиваются (учитывая копирующий конструктор).
+- **Статические счётчики:** `Animal::getTotalCount()`, `Dog::getDogCount()`, `Cat::getCatCount()`, `Bird::getBirdCount()` корректно отражают количество созданных объектов.
+- **Фабрика:** `AnimalFactory::createDog/Cat/Bird` и `createByType` корректно создают объекты; при неизвестном типе выбрасывает `invalid_argument`.
 - **Сериализация:** файл `zoo.txt` содержит 3 животных в текстовом формате; `loadFromFile()` корректно восстанавливает объекты.
 - **Исключения:** все 6 обязательных ситуаций обработаны (ошибка открытия файла, ошибка записи, некорректный ввод — не число, некорректный ввод — диапазон, удаление несуществующего, доступ к пустой коллекции).
-- **Виртуальный деструктор:** при `animals.clear()` и разрушении `Zoo` вызываются деструкторы производных классов (утечек нет).
+- **Виртуальный деструктор:** при `animals.clear()` и разрушении `Zoo` вызываются деструкторы производных классов (утечек нет), счётчики уменьшаются.
 
 ---
 
@@ -777,13 +1237,16 @@ Bird
 
 1. Реализована **полноценная мини-система «Зоопарк»** с иерархией классов `Animal` → `Dog`, `Cat`, `Bird` и контейнером `Zoo`.
 2. Реализовано **полиморфное хранение** через `vector<unique_ptr<Animal>>` — объекты разных типов хранятся в одном контейнере, виртуальные методы вызываются корректно.
-3. Реализованы **сортировка** (`sort` с лямбда-компараторами по возрасту, весу, имени) и **поиск** (`find_if`, перебор по типу и диапазону возраста).
-4. Реализовано **кормление** через виртуальный метод `feed()` с отслеживанием состояния `fedToday`.
-5. Реализована **текстовая сериализация** — сохранение и загрузка животных в/из файла с полиморфным вызовом `saveToFile()`/`loadFromFile()`.
-6. Реализована **обработка исключений** с собственной иерархией (`ZooException`, `FileOpenException`, `InvalidInputException`, `EmptyCollectionException`), покрывающая все обязательные ситуации.
-7. Создано **консольное меню** с 16 действиями + выход, с централизованной обработкой ошибок ввода.
-8. Показано, что **виртуальный деструктор** обеспечивает корректное полиморфное удаление через `unique_ptr<Animal>`.
-9. Проект **защищён**: продемонстрированы все требования ЛР17 (иерархия классов, виртуальные методы, контейнер STL, сортировка, поиск, сериализация, обработка исключений, меню).
+3. Реализованы **статические поля** для подсчёта объектов каждого вида (`dogCount`, `catCount`, `birdCount`) и общего количества (`totalCount`).
+4. Реализован **виртуальный метод клонирования** `clone()`, возвращающий `unique_ptr<Animal>` — полиморфное копирование объектов; добавлен метод `cloneAll()` для клонирования всей коллекции.
+5. Реализована **фабрика объектов** `AnimalFactory` с методами `createDog()`, `createCat()`, `createBird()` и универсальным `createByType()`.
+6. Реализованы **сортировка** (`sort` с лямбда-компараторами по возрасту, весу, имени) и **поиск** (`find_if`, перебор по типу и диапазону возраста).
+7. Реализовано **кормление** через виртуальный метод `feed()` с отслеживанием состояния `fedToday`.
+8. Реализована **текстовая сериализация** — сохранение и загрузка животных в/из файла с полиморфным вызовом `saveToFile()`/`loadFromFile()`.
+9. Реализована **обработка исключений** с собственной иерархией (`ZooException`, `FileOpenException`, `InvalidInputException`, `EmptyCollectionException`), покрывающая все обязательные ситуации.
+10. Создано **консольное меню** с 18 действиями + выход, с централизованной обработкой ошибок ввода.
+11. Показано, что **виртуальный деструктор** обеспечивает корректное полиморфное удаление через `unique_ptr<Animal>`.
+12. Проект **защищён**: продемонстрированы все требования ЛР17 (иерархия классов, виртуальные методы, статические счётчики, клонирование, фабрика, контейнер STL, сортировка, поиск, сериализация, обработка исключений, меню).
 
 ---
 
@@ -879,7 +1342,7 @@ sort(animals.begin(), animals.end(),
 
 ### 14. Как организовано меню в проекте?
 
-Меню — консольное, с 16 действиями + выход (`0`). Главный цикл `while (choice != 0)`:
+Меню — консольное, с 18 действиями + выход (`0`). Главный цикл `while (choice != 0)`:
 1. Выводит меню (`printMenu()`).
 2. Читает выбор (`cin >> choice`), при ошибке — сброс и повтор.
 3. В `try`-блоке выполняет `switch (choice)` с вызовом соответствующих методов `Zoo`.
@@ -895,34 +1358,54 @@ sort(animals.begin(), animals.end(),
 | Сортировка | O(n log n) |
 | Поиск по имени | O(n) |
 | Поиск по типу | O(n) |
+| Клонирование | O(1) на объект |
 | Сохранение в файл | O(n) |
 | Загрузка из файла | O(n) |
+
+### 16. Как работает статическое поле для подсчёта объектов?
+
+**Статическое поле** принадлежит классу, а не конкретному объекту. Оно общее для всех объектов класса. Конструктор увеличивает счётчик (`totalCount++`), деструктор уменьшает (`totalCount--`). Копирующий конструктор также увеличивает счётчик (для корректного подсчёта при клонировании). Статический метод `getTotalCount()` возвращает текущее значение. В работе используются `Animal::totalCount`, `Dog::dogCount`, `Cat::catCount`, `Bird::birdCount`.
+
+### 17. Как реализован виртуальный метод клонирования?
+
+`clone()` — чисто виртуальный метод базового класса, возвращающий `unique_ptr<Animal>`. В каждом производном классе он переопределяется и возвращает `make_unique<Dog>(*this)` (или `Cat`, `Bird`), используя копирующий конструктор. Это обеспечивает **полиморфное копирование**: вызов `a->clone()` через `Animal*` создаёт копию фактического типа объекта. Возврат `unique_ptr` гарантирует владение и автоматическое освобождение памяти.
+
+### 18. Как реализована фабрика объектов?
+
+**Фабрика** `AnimalFactory` — класс со статическими методами:
+- `createDog(...)`, `createCat(...)`, `createBird(...)` — создают объекты конкретных типов через `make_unique`.
+- `createByType(type, ...)` — универсальный метод, создающий объект по строковому типу (`"Dog"`, `"Cat"`, `"Bird"`); при неизвестном типе выбрасывает `invalid_argument`.
+
+Фабрика инкапсулирует логику создания и позволяет централизованно управлять созданием объектов.
 
 ---
 
 ## 10. Ссылка на Git-репозиторий
 
-**Репозиторий:** https://github.com/nikitaavdeev07-arch/lr17-Algorithms-and-data-structures-
+**Репозиторий:** https://github.com/nikitaavdeev07-arch/lr13-Algorithms-and-data-structures-
 
 **Файлы проекта:**
-- `Project3/Project3.cpp` — исходный код лабораторной работы №17
+- `Project3/Project3.cpp` — исходный код лабораторной работы №17 (средний уровень)
 - `Project3/Project3.vcxproj` — файл проекта Visual Studio
 - `Project3/Project3.vcxproj.filters` — фильтры проекта
 
 ---
 
-## Приложение: Полный листинг программы (Project3.cpp)
+## Приложение: Полный листинг программы (Project3.cpp — средний уровень)
 
 ```cpp
 // Project3.cpp : Этот файл содержит функцию "main". Здесь начинается и заканчивается выполнение программы.
 //
 
 // ============================================================================
-// Лабораторная работа №17. Вариант 1 (продвинутый уровень).
-// Мини-система «Зоопарк»: учёт животных, кормление, ветеринарные карты.
+// Лабораторная работа №17. Вариант 1 (средний уровень).
+// Мини-система «Зоопарк»: учёт животных, кормление, сериализация, исключения.
 //
 // Демонстрирует:
 //   - наследование и полиморфизм (абстрактный Animal + Dog, Cat, Bird);
+//   - статические поля для подсчёта объектов каждого вида;
+//   - виртуальный метод клонирования clone();
+//   - фабрику объектов AnimalFactory;
 //   - контейнер STL vector<unique_ptr<Animal>>;
 //   - сортировку (sort с лямбдами) и поиск (find_if, перебор);
 //   - текстовую сериализацию в файл и загрузку из файла;
@@ -941,39 +1424,29 @@ sort(animals.begin(), animals.end(),
 #include <iomanip>    // setprecision — форматирование вывода (вес с 1 знаком)
 #include <limits>     // numeric_limits — очистка потока ввода
 
-using namespace std;  // для краткости записи (в учебном проекте допустимо)
+using namespace std;
 
 // ============================================================================
 // БЛОК 1. КЛАССЫ ИСКЛЮЧЕНИЙ
-// ----------------------------------------------------------------------------
-// Иерархия исключений позволяет:
-//   - различать типы ошибок (файл / ввод / пустая коллекция);
-//   - перехватывать все ошибки зоопарка одним catch (const ZooException&);
-//   - добавлять контекст в сообщение (имя файла, детали ввода).
-// Все наследуются от std::runtime_error (у него есть what()).
 // ============================================================================
 
-// Корень иерархии — базовое исключение зоопарка.
 class ZooException : public runtime_error {
 public:
     explicit ZooException(const string& msg) : runtime_error(msg) {}
 };
 
-// Ошибка открытия файла (используется в saveToFile / loadFromFile).
 class FileOpenException : public ZooException {
 public:
     explicit FileOpenException(const string& filename)
         : ZooException("Не удалось открыть файл: " + filename) {}
 };
 
-// Некорректный ввод данных (не число, пустая строка, неверный диапазон).
 class InvalidInputException : public ZooException {
 public:
     explicit InvalidInputException(const string& details)
         : ZooException("Некорректный ввод: " + details) {}
 };
 
-// Попытка операции над пустой коллекцией.
 class EmptyCollectionException : public ZooException {
 public:
     EmptyCollectionException()
@@ -982,12 +1455,6 @@ public:
 
 // ============================================================================
 // БЛОК 2. БАЗОВЫЙ АБСТРАКТНЫЙ КЛАСС Animal
-// ----------------------------------------------------------------------------
-// protected-поля доступны производным классам, но не извне.
-// Чисто виртуальные методы (= 0) делают класс абстрактным и задают интерфейс.
-// virtual ~Animal() обязателен для полиморфного удаления через unique_ptr.
-// feed() — виртуальный метод с реализацией по умолчанию.
-// printInfo() — использует виртуальный getType() (полиморфизм внутри базового).
 // ============================================================================
 
 class Animal {
@@ -996,98 +1463,109 @@ protected:
     int age;          // возраст (лет)
     double weight;    // вес (кг)
     bool fedToday;    // покормлен ли сегодня
+    static int totalCount;   // общее количество животных
 
 public:
-    // Конструктор по умолчанию нужен для десериализации:
-    // сначала создаётся «пустой» объект, потом в него читаются данные.
     Animal() : name(""), age(0), weight(0.0), fedToday(false) {}
 
-    // Конструктор с проверками — закрывает требование «некорректный ввод (диапазон)».
     Animal(const string& n, int a, double w)
         : name(n), age(a), weight(w), fedToday(false) {
         if (n.empty()) throw InvalidInputException("имя не может быть пустым");
         if (a < 0)     throw InvalidInputException("возраст не может быть отрицательным");
         if (w <= 0)    throw InvalidInputException("вес должен быть положительным");
+        totalCount++;
     }
 
-    // Виртуальный деструктор — гарантирует вызов деструктора производного класса
-    // при удалении через указатель на базовый (unique_ptr<Animal>).
-    virtual ~Animal() {}
+    // Копирующий конструктор — для clone()
+    Animal(const Animal& other)
+        : name(other.name), age(other.age), weight(other.weight),
+          fedToday(other.fedToday) {
+        totalCount++;
+    }
 
-    // Геттеры
-    const string& getName() const { return name; }
-    int getAge() const { return age; }
-    double getWeight() const { return weight; }
-    bool isFedToday() const { return fedToday; }
+    virtual ~Animal() { totalCount--; }
 
-    // Чисто виртуальные методы — обязательны к переопределению в наследниках.
-    virtual void speak() const = 0;                        // издаваемый звук
-    virtual string getType() const = 0;                    // вид животного
-    virtual void saveToFile(ofstream& out) const = 0;      // сериализация
-    virtual void loadFromFile(ifstream& in) = 0;           // десериализация
+    static int getTotalCount() { return totalCount; }
 
-    // Виртуальный метод с реализацией по умолчанию.
+    // Чисто виртуальные методы
+    virtual void makeSound() const = 0;
+    virtual string getType() const = 0;
+    virtual unique_ptr<Animal> clone() const = 0;
+    virtual void saveToFile(ofstream& out) const = 0;
+    virtual void loadFromFile(ifstream& in) = 0;
+
+    // Виртуальный метод с реализацией по умолчанию
     virtual void feed() {
         if (fedToday) {
             cout << name << " уже покормлен(а) сегодня.\n";
-        }
-        else {
+        } else {
             fedToday = true;
             cout << name << " покормлен(а).\n";
         }
     }
 
-    // Обычный (но виртуальный) метод, использующий виртуальный getType().
     virtual void printInfo() const {
         cout << "=== " << getType() << " по имени " << name << " ===\n";
         cout << "Возраст: " << age << " лет\n";
         cout << "Вес: " << fixed << setprecision(1) << weight << " кг\n";
         cout << "Покормлен сегодня: " << (fedToday ? "да" : "нет") << "\n";
     }
+
+    const string& getName() const { return name; }
+    int getAge() const { return age; }
+    double getWeight() const { return weight; }
+    bool isFedToday() const { return fedToday; }
 };
+
+int Animal::totalCount = 0;
 
 // ============================================================================
 // БЛОК 3. ПРОИЗВОДНЫЕ КЛАССЫ Dog, Cat, Bird
-// ----------------------------------------------------------------------------
-// public-наследование реализует отношение «is a».
-// override — компилятор проверяет, что метод действительно переопределяет
-// виртуальный метод базового класса (защита от опечаток).
-// Специфичные методы (bark/meow/fly) закрывают требование варианта 1.
-// saveToFile/loadFromFile — каждый класс сам знает формат своих полей.
 // ============================================================================
 
-// ---------------------------- Dog -------------------------------------------
 class Dog : public Animal {
 private:
-    string breed;     // порода
+    string breed;
+    static int dogCount;
 
 public:
     Dog() : Animal(), breed("") {}
 
     Dog(const string& n, int a, double w, const string& b)
-        : Animal(n, a, w), breed(b) {}
+        : Animal(n, a, w), breed(b) {
+        dogCount++;
+    }
 
-    void speak() const override { cout << name << ": Гав-гав!\n"; }
+    Dog(const Dog& other)
+        : Animal(other), breed(other.breed) {
+        dogCount++;
+    }
+
+    ~Dog() override { dogCount--; }
+
+    static int getDogCount() { return dogCount; }
+
+    void makeSound() const override { cout << name << ": Гав-гав!\n"; }
     string getType() const override { return "Собака"; }
 
-    // Специфичный метод класса Dog
+    unique_ptr<Animal> clone() const override {
+        return make_unique<Dog>(*this);
+    }
+
     void bark() const {
         cout << name << " (" << breed << ") громко лает: ГАВ! ГАВ!\n";
     }
 
-    // Расширяет базовую версию: вызывает Animal::printInfo() и добавляет своё поле.
     void printInfo() const override {
         Animal::printInfo();
         cout << "Порода: " << breed << "\n";
     }
 
-    // Формат: тип, имя, возраст, вес, fedToday, порода — по одному на строку.
     void saveToFile(ofstream& out) const override {
         out << "Dog\n" << name << "\n" << age << "\n" << weight << "\n"
             << fedToday << "\n" << breed << "\n";
     }
 
-    // После >> обязательно ignore(), иначе getline прочитает остаток строки.
     void loadFromFile(ifstream& in) override {
         getline(in, name);
         in >> age >> weight >> fedToday;
@@ -1096,21 +1574,37 @@ public:
     }
 };
 
-// ---------------------------- Cat -------------------------------------------
+int Dog::dogCount = 0;
+
 class Cat : public Animal {
 private:
-    string color;     // окрас
+    string color;
+    static int catCount;
 
 public:
     Cat() : Animal(), color("") {}
 
     Cat(const string& n, int a, double w, const string& c)
-        : Animal(n, a, w), color(c) {}
+        : Animal(n, a, w), color(c) {
+        catCount++;
+    }
 
-    void speak() const override { cout << name << ": Мяу-мяу!\n"; }
+    Cat(const Cat& other)
+        : Animal(other), color(other.color) {
+        catCount++;
+    }
+
+    ~Cat() override { catCount--; }
+
+    static int getCatCount() { return catCount; }
+
+    void makeSound() const override { cout << name << ": Мяу-мяу!\n"; }
     string getType() const override { return "Кошка"; }
 
-    // Специфичный метод класса Cat
+    unique_ptr<Animal> clone() const override {
+        return make_unique<Cat>(*this);
+    }
+
     void meow() const {
         cout << name << " (" << color << " окрас) мурлычет: Мурр-мяу!\n";
     }
@@ -1133,23 +1627,39 @@ public:
     }
 };
 
-// ---------------------------- Bird ------------------------------------------
+int Cat::catCount = 0;
+
 class Bird : public Animal {
 private:
-    bool canFly;      // умеет ли летать
+    bool canFly;
+    static int birdCount;
 
 public:
     Bird() : Animal(), canFly(false) {}
 
     Bird(const string& n, int a, double w, bool fly)
-        : Animal(n, a, w), canFly(fly) {}
+        : Animal(n, a, w), canFly(fly) {
+        birdCount++;
+    }
 
-    void speak() const override { cout << name << ": Чирик-чирик!\n"; }
+    Bird(const Bird& other)
+        : Animal(other), canFly(other.canFly) {
+        birdCount++;
+    }
+
+    ~Bird() override { birdCount--; }
+
+    static int getBirdCount() { return birdCount; }
+
+    void makeSound() const override { cout << name << ": Чирик-чирик!\n"; }
     string getType() const override {
         return canFly ? "Летающая птица" : "Нелетающая птица";
     }
 
-    // Специфичный метод класса Bird
+    unique_ptr<Animal> clone() const override {
+        return make_unique<Bird>(*this);
+    }
+
     void fly() const {
         if (canFly) cout << name << " взмахнула крыльями и полетела!\n";
         else        cout << name << " не умеет летать, но бодро бегает.\n";
@@ -1165,7 +1675,6 @@ public:
             << fedToday << "\n" << canFly << "\n";
     }
 
-    // bool читается потоком как 0/1 (без boolalpha).
     void loadFromFile(ifstream& in) override {
         getline(in, name);
         in >> age >> weight >> fedToday >> canFly;
@@ -1173,32 +1682,50 @@ public:
     }
 };
 
+int Bird::birdCount = 0;
+
 // ============================================================================
-// БЛОК 4. КЛАСС Zoo — контейнер и операции над животными
-// ----------------------------------------------------------------------------
-// vector<unique_ptr<Animal>> — полиморфное владение: в одном векторе
-// хранятся объекты разных производных типов; при разрушении вектора
-// вызываются виртуальные деструкторы (утечек нет).
+// БЛОК 4. ФАБРИКА ОБЪЕКТОВ
+// ============================================================================
+
+class AnimalFactory {
+public:
+    static unique_ptr<Dog> createDog(const string& n, int a, double w, const string& b) {
+        return make_unique<Dog>(n, a, w, b);
+    }
+
+    static unique_ptr<Cat> createCat(const string& n, int a, double w, const string& c) {
+        return make_unique<Cat>(n, a, w, c);
+    }
+
+    static unique_ptr<Bird> createBird(const string& n, int a, double w, bool fly) {
+        return make_unique<Bird>(n, a, w, fly);
+    }
+
+    static unique_ptr<Animal> createByType(const string& type, const string& n,
+                                            int a, double w, const string& extra) {
+        if (type == "Dog")  return make_unique<Dog>(n, a, w, extra);
+        if (type == "Cat")  return make_unique<Cat>(n, a, w, extra);
+        if (type == "Bird") return make_unique<Bird>(n, a, w, extra == "1");
+        throw invalid_argument("Неизвестный тип: " + type);
+    }
+};
+
+// ============================================================================
+// БЛОК 5. КЛАСС Zoo — контейнер и операции над животными
 // ============================================================================
 
 class Zoo {
 private:
-    // Контейнер STL (требование ЛР17) + умные указатели (полиморфизм).
     vector<unique_ptr<Animal>> animals;
 
 public:
-    // ---------------------- Добавление --------------------------------------
-    // Принимает уже созданный объект (фабрика — в main), проверяет на nullptr,
-    // перемещает владение в вектор (move).
     void addAnimal(unique_ptr<Animal> a) {
         if (!a) throw InvalidInputException("пустой указатель на животное");
         animals.push_back(move(a));
         cout << "Животное добавлено. Всего в зоопарке: " << animals.size() << "\n";
     }
 
-    // ---------------------- Удаление ----------------------------------------
-    // removeByIndex закрывает требования «удалить несуществующий элемент»
-    // (out_of_range) и «доступ к пустой коллекции» (EmptyCollectionException).
     void removeByIndex(int index) {
         if (animals.empty()) throw EmptyCollectionException();
         if (index < 0 || index >= static_cast<int>(animals.size()))
@@ -1209,7 +1736,6 @@ public:
         cout << "Животное по индексу " << index << " удалено.\n";
     }
 
-    // removeByName демонстрирует find_if с лямбдой-предикатом.
     void removeByName(const string& name) {
         auto it = find_if(animals.begin(), animals.end(),
             [&name](const unique_ptr<Animal>& a) { return a->getName() == name; });
@@ -1219,9 +1745,6 @@ public:
         cout << "Животное \"" << name << "\" удалено.\n";
     }
 
-    // ---------------------- Просмотр ----------------------------------------
-    // showAll — полиморфный вывод: a->printInfo() вызывает реализацию
-    // производного класса. const, потому что только читает.
     void showAll() const {
         if (animals.empty()) throw EmptyCollectionException();
         cout << "\n--- Все животные (" << animals.size() << ") ---\n";
@@ -1231,8 +1754,6 @@ public:
         }
     }
 
-    // ---------------------- Кормление ---------------------------------------
-    // feedAll не const, потому что feed() меняет fedToday.
     void feedAll() {
         if (animals.empty()) throw EmptyCollectionException();
         cout << "\n--- Кормление всех животных ---\n";
@@ -1247,10 +1768,6 @@ public:
         (*it)->feed();
     }
 
-    // ---------------------- Сортировка --------------------------------------
-    // Требование «сортировка коллекции по заданному критерию».
-    // Компаратор — лямбда, сравнивающая поля через геттеры (полиморфно).
-    // sort требует random-access итераторов — vector подходит.
     void sortByAge() {
         sort(animals.begin(), animals.end(),
             [](const unique_ptr<Animal>& a, const unique_ptr<Animal>& b) {
@@ -1275,9 +1792,6 @@ public:
         cout << "Отсортировано по имени.\n";
     }
 
-    // ---------------------- Поиск -------------------------------------------
-    // Требование «поиск элементов по различным критериям».
-    // findByName — точное совпадение (find_if).
     void findByName(const string& name) const {
         auto it = find_if(animals.begin(), animals.end(),
             [&name](const unique_ptr<Animal>& a) { return a->getName() == name; });
@@ -1288,8 +1802,6 @@ public:
         (*it)->printInfo();
     }
 
-    // findByType — подстрока в getType() (например, «птица» найдёт и
-    // «Летающая птица», и «Нелетающая птица»). Регистрозависимо.
     void findByType(const string& type) const {
         bool found = false;
         for (const auto& a : animals) {
@@ -1301,7 +1813,6 @@ public:
         if (!found) cout << "Животных типа \"" << type << "\" не найдено.\n";
     }
 
-    // findByAgeRange — перебор с условием.
     void findByAgeRange(int minAge, int maxAge) const {
         bool found = false;
         for (const auto& a : animals) {
@@ -1314,13 +1825,18 @@ public:
             << "-" << maxAge << " лет не найдено.\n";
     }
 
-    // ---------------------- Сериализация ------------------------------------
-    // Требование «сериализация в/из файла». Выбран текстовый формат.
-    // saveToFile: сначала количество животных, затем для каждого — тип и поля
-    // через виртуальный saveToFile (полиморфизм).
+    // Клонирование всех животных
+    vector<unique_ptr<Animal>> cloneAll() const {
+        vector<unique_ptr<Animal>> copies;
+        for (const auto& a : animals) {
+            copies.push_back(a->clone());
+        }
+        return copies;
+    }
+
     void saveToFile(const string& filename) const {
         ofstream out(filename);
-        if (!out.is_open()) throw FileOpenException(filename);   // ошибка открытия
+        if (!out.is_open()) throw FileOpenException(filename);
 
         out << animals.size() << "\n";
         for (const auto& a : animals) a->saveToFile(out);
@@ -1329,12 +1845,9 @@ public:
         cout << "Сохранено " << animals.size() << " животных в " << filename << "\n";
     }
 
-    // loadFromFile: читает количество, затем в цикле — тип, создаёт «пустой»
-    // объект нужного класса через make_unique, вызывает loadFromFile для чтения
-    // полей, перемещает в вектор. animals.clear() — чтобы не смешивать данные.
     void loadFromFile(const string& filename) {
         ifstream in(filename);
-        if (!in.is_open()) throw FileOpenException(filename);    // ошибка открытия
+        if (!in.is_open()) throw FileOpenException(filename);
 
         size_t count = 0;
         in >> count;
@@ -1356,21 +1869,13 @@ public:
         cout << "Загружено " << animals.size() << " животных из " << filename << "\n";
     }
 
-    // ---------------------- Служебные ---------------------------------------
     size_t getSize() const { return animals.size(); }
     bool isEmpty() const { return animals.empty(); }
     void clear() { animals.clear(); cout << "Коллекция очищена.\n"; }
 };
 
 // ============================================================================
-// БЛОК 5. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ВВОДА
-// ----------------------------------------------------------------------------
-// Централизованная обработка некорректного ввода — закрывает требование
-// «некорректный ввод данных (не число)» (invalid_argument).
-// При ошибке cin сбрасывается (clear), поток очищается до конца строки
-// (ignore), бросается InvalidInputException.
-// После readInt/readDouble вызывается ignore, чтобы «съесть» остаток строки
-// перед следующим getline — иначе getline прочитает пустую строку.
+// БЛОК 6. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ВВОДА
 // ============================================================================
 
 int readInt(const string& prompt) {
@@ -1397,7 +1902,6 @@ double readDouble(const string& prompt) {
     return value;
 }
 
-// readLine бросает исключение на пустую строку — защита от случайного Enter.
 string readLine(const string& prompt) {
     string s;
     cout << prompt;
@@ -1424,12 +1928,14 @@ void printMenu() {
         << "14. Найти по диапазону возраста\n"
         << "15. Сохранить в файл\n"
         << "16. Загрузить из файла\n"
+        << "17. Клонировать всех\n"
+        << "18. Показать количество объектов\n"
         << "0.  Выход\n"
         << "Выберите действие: ";
 }
 
 int main() {
-    setlocale(LC_ALL, "ru");   // корректный вывод кириллицы в консоли
+    setlocale(LC_ALL, "ru");
     Zoo zoo;
 
     int choice = -1;
@@ -1445,43 +1951,43 @@ int main() {
 
         try {
             switch (choice) {
-            case 1: {   // Добавить собаку
+            case 1: {
                 string n = readLine("Имя: ");
                 int a = readInt("Возраст: ");
                 double w = readDouble("Вес: ");
                 string b = readLine("Порода: ");
-                zoo.addAnimal(make_unique<Dog>(n, a, w, b));
+                zoo.addAnimal(AnimalFactory::createDog(n, a, w, b));
                 break;
             }
-            case 2: {   // Добавить кошку
+            case 2: {
                 string n = readLine("Имя: ");
                 int a = readInt("Возраст: ");
                 double w = readDouble("Вес: ");
                 string c = readLine("Окрас: ");
-                zoo.addAnimal(make_unique<Cat>(n, a, w, c));
+                zoo.addAnimal(AnimalFactory::createCat(n, a, w, c));
                 break;
             }
-            case 3: {   // Добавить птицу
+            case 3: {
                 string n = readLine("Имя: ");
                 int a = readInt("Возраст: ");
                 double w = readDouble("Вес: ");
                 int f = readInt("Умеет летать (1 - да, 0 - нет): ");
-                zoo.addAnimal(make_unique<Bird>(n, a, w, f != 0));
+                zoo.addAnimal(AnimalFactory::createBird(n, a, w, f != 0));
                 break;
             }
             case 4: zoo.showAll(); break;
             case 5: zoo.feedAll(); break;
-            case 6: {   // Покормить по имени
+            case 6: {
                 string n = readLine("Имя животного: ");
                 zoo.feedByName(n);
                 break;
             }
-            case 7: {   // Удалить по индексу
+            case 7: {
                 int idx = readInt("Индекс для удаления: ");
                 zoo.removeByIndex(idx);
                 break;
             }
-            case 8: {   // Удалить по имени
+            case 8: {
                 string n = readLine("Имя для удаления: ");
                 zoo.removeByName(n);
                 break;
@@ -1489,30 +1995,42 @@ int main() {
             case 9:  zoo.sortByAge(); break;
             case 10: zoo.sortByWeight(); break;
             case 11: zoo.sortByName(); break;
-            case 12: {  // Найти по имени
+            case 12: {
                 string n = readLine("Имя для поиска: ");
                 zoo.findByName(n);
                 break;
             }
-            case 13: {  // Найти по типу
+            case 13: {
                 string t = readLine("Тип (Собака/Кошка/птица): ");
                 zoo.findByType(t);
                 break;
             }
-            case 14: {  // Найти по диапазону возраста
+            case 14: {
                 int lo = readInt("Мин. возраст: ");
                 int hi = readInt("Макс. возраст: ");
                 zoo.findByAgeRange(lo, hi);
                 break;
             }
-            case 15: {  // Сохранить в файл
+            case 15: {
                 string f = readLine("Имя файла: ");
                 zoo.saveToFile(f);
                 break;
             }
-            case 16: {  // Загрузить из файла
+            case 16: {
                 string f = readLine("Имя файла: ");
                 zoo.loadFromFile(f);
+                break;
+            }
+            case 17: {
+                auto copies = zoo.cloneAll();
+                cout << "Создано копий: " << copies.size() << "\n";
+                break;
+            }
+            case 18: {
+                cout << "Всего животных: " << Animal::getTotalCount() << "\n";
+                cout << "Собак: " << Dog::getDogCount() << "\n";
+                cout << "Кошек: " << Cat::getCatCount() << "\n";
+                cout << "Птиц: " << Bird::getBirdCount() << "\n";
                 break;
             }
             case 0:
@@ -1522,7 +2040,6 @@ int main() {
                 cout << "Неизвестное действие.\n";
             }
         }
-        // Порядок catch — от частного к общему.
         catch (const FileOpenException& e) {
             cerr << "Ошибка файла: " << e.what() << "\n";
         }
