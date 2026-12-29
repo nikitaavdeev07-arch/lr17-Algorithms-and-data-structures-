@@ -1382,7 +1382,7 @@ sort(animals.begin(), animals.end(),
 
 ## 10. Ссылка на Git-репозиторий
 
-**Репозиторий:** https://github.com/nikitaavdeev07-arch/lr13-Algorithms-and-data-structures-
+**Репозиторий:** https://github.com/nikitaavdeev07-arch/lr17-Algorithms-and-data-structures-
 
 **Файлы проекта:**
 - `Project3/Project3.cpp` — исходный код лабораторной работы №17 (средний уровень)
